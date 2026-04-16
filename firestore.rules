@@ -1,0 +1,95 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    // - uid: string (required)
+    // - email: string (required)
+    // - displayName: string
+    // - role: string (admin/client)
+    //
+    // Collection: bookings
+    // - clientName: string (required)
+    // - clientPhone: string (required)
+    // - servicePackage: string (required)
+    // - status: string (pending/confirmed/completed/cancelled)
+    //
+    // Collection: applications
+    // - fullName: string (required)
+    // - email: string (required)
+    // - role: string (required)
+    // - status: string (new/reviewed/shortlisted/rejected)
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "team@pytchmarketing.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Domain Validators
+    function isValidUser(data) {
+      return hasOnlyAllowedFields(['uid', 'email', 'displayName', 'photoURL', 'role', 'createdAt']) &&
+             data.uid is string && data.email is string && isValidEmail(data.email) &&
+             data.role in ['admin', 'client'];
+    }
+
+    function isValidBooking(data) {
+      return data.clientName is string && data.clientName.size() > 0 && data.clientName.size() < 100 &&
+             data.clientPhone is string && data.clientPhone.size() >= 7 &&
+             data.status in ['pending', 'confirmed', 'completed', 'cancelled'];
+    }
+
+    function isValidApplication(data) {
+      return data.fullName is string && data.fullName.size() > 0 &&
+             data.email is string && isValidEmail(data.email) &&
+             data.status in ['new', 'reviewed', 'shortlisted', 'rejected'];
+    }
+
+    // Rules
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && (isOwner(uid) && request.resource.data.role == 'client' || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && (isAdmin() || (isOwner(uid) && request.resource.data.role == resource.data.role));
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.clientUid == request.auth.uid);
+      allow create: if isValidBooking(request.resource.data);
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.clientUid == request.auth.uid && isValidBooking(request.resource.data));
+      allow delete: if isAdmin();
+    }
+
+    match /applications/{applicationId} {
+      allow read: if isAdmin();
+      allow create: if isValidApplication(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    match /maintenance_plans/{planId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.clientUid == request.auth.uid);
+      allow create: if isAuthenticated() && (isAdmin() || request.resource.data.clientUid == request.auth.uid);
+      allow update, delete: if isAdmin();
+    }
+  }
+}

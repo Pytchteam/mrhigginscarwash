@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+
+  --color-brand: #ccff00;
+  --color-brand-muted: #888888;
+  
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-surface: var(--surface);
+  --color-border: var(--border-color);
+  --color-glass: var(--glass);
+}
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+
+:root {
+  --bg: #0a0a0a;
+  --fg: #ffffff;
+  --surface: rgba(255, 255, 255, 0.02);
+  --border-color: rgba(255, 255, 255, 0.1);
+  --glass: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme='light'] {
+  --bg: #fafafa;
+  --fg: #0a0a0a;
+  --surface: rgba(0, 0, 0, 0.02);
+  --border-color: rgba(0, 0, 0, 0.1);
+  --glass: rgba(0, 0, 0, 0.05);
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-fg font-sans antialiased selection:bg-brand selection:text-black transition-colors duration-500 overflow-x-hidden;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-black uppercase tracking-[-0.04em] leading-[0.9];
+  }
+}
+
+/* Texture Overlays */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.02;
+  z-index: 100;
+}
+
+[data-theme='light'] body::before {
+  opacity: 0.04;
+}
+
+.blueprint-bg {
+  background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.layout-grid {
+  @apply border-border;
+}
+
+.badge {
+  @apply bg-glass px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.2em] border border-border;
+}
+
+.status-dot {
+  @apply w-2 h-2 bg-brand rounded-full;
+  box-shadow: 0 0 10px #ccff00;
+}
+
+.industrial-border {
+  @apply border-border;
+}
+
+/* Custom scrollbar matching the dark theme */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-bg;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-border rounded-full hover:bg-gray-700;
+}
+

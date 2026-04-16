@@ -1,0 +1,8 @@
+{
+  "name": "Mr. Higgins Detailing",
+  "description": "Premium mobile auto care and detailing service in Kingston and St. Catherine, Jamaica. From dirty to showroom.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": []
+}
